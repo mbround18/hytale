@@ -1,0 +1,19 @@
+name: Docker Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+jobs:
+  release:
+    uses: mbround18/gh-reusable/.github/workflows/docker-release.yaml@main
+    with:
+      image: mbround18/hytale
+      context: .
+      dockerfile: ./Dockerfile
+      platforms: linux/amd64
+      ghcr: false
+    secrets:
+      DOCKER_TOKEN: ${{ secrets.DOCKER_TOKEN }}
