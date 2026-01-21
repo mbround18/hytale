@@ -1,0 +1,59 @@
+services:
+  hytale-downloader:
+    build: .
+    image: mbround18/hytale:latest
+    container_name: hytale
+    # user directive can be overridden (default is hytale:1000 in image)
+    # user: "1000:1000"
+
+    # Interactive mode for OAuth2 authentication on first run
+    stdin_open: true
+    tty: true
+
+    environment:
+      # Download path for game files
+      - DOWNLOAD_PATH=/data/server
+      # Server directory override (must contain 'Server/' and 'Assets.zip')
+      - SERVER_DIR=/data/server
+
+      # Patchline: "release" or "pre-release"
+      - PATCHLINE=release
+
+      # Skip automatic update checks (useful for automation)
+      - SKIP_UPDATE_CHECK=false
+
+      # Skip downloading (set to "true" to skip download and use existing files)
+      - SKIP_DOWNLOAD=true
+
+      # Auto-auth configuration
+      - AUTO_AUTH_DEVICE=true
+      - AUTO_AUTH_PERSISTENCE=Encrypted
+      - AUTH_PERSISTENCE_DELAY_SEC=60
+
+      # Remote console socket (TCP). Set to a port like 7000 to enable.
+      - REMOTE_CONSOLE_PORT=7000
+
+      # Server configuration
+      - SERVER_PORT=5520
+      - SERVER_BIND=0.0.0.0
+      - DISABLE_SENTRY=false
+      - JAVA_OPTS=-Xmx4G -Xms2G
+
+      # Optional: Print version only (set to "true" to enable)
+      # - PRINT_VERSION=false
+
+      # Optional: Check for downloader updates only
+      # - CHECK_UPDATE=false
+      - BOOT_COMMAND=auth login device
+    ports:
+      # Hytale server port (UDP for QUIC protocol)
+      - "5520:5520/udp"
+      # Remote console TCP port (optional)
+      - "7000:7000/tcp"
+
+    volumes:
+      # Persistent storage for credentials and downloads
+      - ./data:/data
+
+    # Automatically restart unless stopped manually
+    restart: unless-stopped

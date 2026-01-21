@@ -1,0 +1,26 @@
+# Git files
+.git
+.gitignore
+
+# Documentation (keep quickstart.md for reference if needed)
+# quickstart.md
+
+# Data directory
+data/
+
+# Docker files
+docker-compose.yml
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Credentials (should never be in build context)
+.hytale-downloader-credentials.json
