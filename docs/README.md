@@ -4,16 +4,55 @@ Run the Hytale dedicated server with a fully automated download, extract, config
 
 ## Quick Start
 
-1. Build the image
+1. Create Directory
 
    ```sh
-       docker compose build
+   mkdir -p hytale
+   cd hytale
    ```
 
-2. Start the server
+2. Create `compose.yml` in `hytale` directory.
+3. Copy in compose reference:
+
+   ```yaml
+   services:
+     hytale:
+       image: mbround18/hytale:latest
+       container_name: hytale
+       # user directive can be overridden (default is hytale:1000 in image)
+       user: "1000:1000"
+   
+       # Interactive mode for OAuth2 authentication on first run
+       stdin_open: true
+       tty: true
+   
+       environment:
+         # Patchline: "release" or "pre-release"
+         - PATCHLINE=release
+   
+         # Server configuration
+         - SERVER_PORT=5520
+         - SERVER_BIND=0.0.0.0
+         - DISABLE_SENTRY=false
+         - JAVA_OPTS=-Xmx4G -Xms2G
+       ports:
+         # Hytale server port (UDP for QUIC protocol)
+         - "5520:5520/udp"
+         # Remote console TCP port (optional)
+         - "7000:7000/tcp"
+   
+       volumes:
+         # Persistent storage for credentials and downloads
+         - ./data:/data
+   
+       # Automatically restart unless stopped manually
+       restart: unless-stopped
+   ```
+
+4. Start the server
 
    ```sh
-       docker compose up
+   docker compose up
    ```
 
 On first boot, the server will print a device URL and code. Open the URL, authenticate, and the server will continue.
