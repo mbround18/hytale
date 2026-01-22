@@ -35,9 +35,10 @@ These control the download/extract behavior.
 
 ## JVM Settings
 
-| Option    | Default       | Description  |
-| --------- | ------------- | ------------ |
-| JAVA_OPTS | -Xmx4G -Xms2G | JVM options. |
+| Option    | Default       | Description                          |
+| --------- | ------------- | ------------------------------------ |
+| JAVA_OPTS | -Xmx4G -Xms2G | JVM options.                         |
+| GC_OPTS   | (none)        | Extra GC flags (e.g., -XX:+UseG1GC). |
 
 ## Config File Overrides (config.json)
 

@@ -30,6 +30,9 @@ services:
       - AUTO_AUTH_PERSISTENCE=Encrypted
       - AUTH_PERSISTENCE_DELAY_SEC=60
 
+      # Auth credential store (avoid missing encryption key warning)
+      - AUTH_STORE_TYPE=Encrypted
+
       # Remote console socket (TCP). Set to a port like 7000 to enable.
       - REMOTE_CONSOLE_PORT=7000
 

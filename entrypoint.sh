@@ -67,11 +67,14 @@ if [ -d "$SOURCE_PATH" ]; then
 elif [ -f "$SOURCE_PATH" ]; then
     echo "Download complete: $SOURCE_PATH"
     
+    # Check if already extracted to avoid re-extraction
+    if [ -d "$SERVER_DIR" ] && [ -f "$SERVER_DIR/Server/HytaleServer.jar" ] && [ -f "$SERVER_DIR/Assets.zip" ]; then
+        echo "Server already extracted at $SERVER_DIR; skipping extraction."
     # Test if file is a valid zip
-    if unzip -t "$SOURCE_PATH" >/dev/null 2>&1; then
+    elif unzip -t "$SOURCE_PATH" >/dev/null 2>&1; then
         mkdir -p "$SERVER_DIR"
         echo "Extracting to $SERVER_DIR..."
-        unzip -o "$SOURCE_PATH" -d "$SERVER_DIR"
+        unzip -q -o "$SOURCE_PATH" -d "$SERVER_DIR"
         echo "Extraction complete!"
     else
         echo "WARNING: $SOURCE_PATH is not a valid zip archive."
@@ -131,8 +134,36 @@ fi
 # Change to server directory
 cd "$SERVER_DIR/Server"
 
+# Merge optional GC_OPTS into JAVA_OPTS
+if [ -n "$GC_OPTS" ]; then
+    JAVA_OPTS="$JAVA_OPTS $GC_OPTS"
+fi
+
+# Ensure native access flag for Netty (Java 24+ warning)
+case " $JAVA_OPTS " in
+    *" --enable-native-access=ALL-UNNAMED "*) : ;;
+    *) JAVA_OPTS="$JAVA_OPTS --enable-native-access=ALL-UNNAMED" ;;
+esac
+
 # Build Java command with options
-JAVA_CMD="java $JAVA_OPTS -XX:AOTCache=HytaleServer.aot -jar HytaleServer.jar"
+# Only use AOT cache if a valid file is present (or explicitly provided)
+AOT_CACHE_PATH="${AOT_CACHE_PATH:-}"
+if [ -z "$AOT_CACHE_PATH" ]; then
+    if [ -f "./HytaleServer.aot" ]; then
+        AOT_CACHE_PATH="./HytaleServer.aot"
+    elif [ -f "../HytaleServer.aot" ]; then
+        AOT_CACHE_PATH="../HytaleServer.aot"
+    fi
+fi
+
+AOT_ARG=""
+if [ -n "$AOT_CACHE_PATH" ]; then
+    AOT_ARG="-XX:AOTCache=$AOT_CACHE_PATH"
+else
+    echo "AOT cache not found; starting without -XX:AOTCache"
+fi
+
+JAVA_CMD="java $JAVA_OPTS $AOT_ARG -jar HytaleServer.jar"
 
 # Add assets path
 JAVA_CMD="$JAVA_CMD --assets ../Assets.zip"

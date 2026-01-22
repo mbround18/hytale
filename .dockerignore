@@ -1,6 +1,7 @@
 # Git files
 .git
 .gitignore
+docs/
 
 # Documentation (keep quickstart.md for reference if needed)
 # quickstart.md

@@ -21,15 +21,15 @@ Run the Hytale dedicated server with a fully automated download, extract, config
        container_name: hytale
        # user directive can be overridden (default is hytale:1000 in image)
        user: "1000:1000"
-   
+
        # Interactive mode for OAuth2 authentication on first run
        stdin_open: true
        tty: true
-   
+
        environment:
          # Patchline: "release" or "pre-release"
          - PATCHLINE=release
-   
+
          # Server configuration
          - SERVER_PORT=5520
          - SERVER_BIND=0.0.0.0
@@ -40,11 +40,11 @@ Run the Hytale dedicated server with a fully automated download, extract, config
          - "5520:5520/udp"
          # Remote console TCP port (optional)
          - "7000:7000/tcp"
-   
+
        volumes:
          # Persistent storage for credentials and downloads
          - ./data:/data
-   
+
        # Automatically restart unless stopped manually
        restart: unless-stopped
    ```
