@@ -20,11 +20,11 @@ On first boot, the server will emit a device login URL/code. Complete the login 
 
 These control the download/extract behavior.
 
-| Option        | Default      | Description                                                         |
-| ------------- | ------------ | ------------------------------------------------------------------- |
-| SKIP_DOWNLOAD | false        | When true, uses `DOWNLOAD_PATH` instead of downloading.             |
-| DOWNLOAD_PATH | (none)       | Used only if `SKIP_DOWNLOAD=true`. Zip file or extracted directory. |
-| SERVER_DIR    | /data/server | Where the server is extracted and launched from.                    |
+| Option          | Default      | Description                                                         |
+| --------------- | ------------ | ------------------------------------------------------------------- |
+| DOWNLOAD_PATH   | (none)       | Local zip file or extracted directory to use as the source.         |
+| UPDATE_ON_START | false        | Force a re-download even if an existing server is present.          |
+| SERVER_DIR      | /data/server | Where the server is extracted and launched from.                    |
 
 ## Server Networking
 
@@ -116,20 +116,22 @@ This opens a TCP listener inside the container and forwards any text sent to it 
 
 ### 1) Use a pre-downloaded archive
 
-- Set `SKIP_DOWNLOAD=true`
 - Set `DOWNLOAD_PATH=/data/game.zip`
 
 ### 2) Use a pre-extracted server folder
 
-- Set `SKIP_DOWNLOAD=true`
 - Set `DOWNLOAD_PATH=/data/server`
 
-### 3) Set a custom server name and MOTD
+### 3) Force a fresh download
+
+- Set `UPDATE_ON_START=true`
+
+### 4) Set a custom server name and MOTD
 
 - `SERVER_NAME=My Server`
 - `MOTD=Welcome to Hytale`
 
-### 4) Configure backups
+### 5) Configure backups
 
 - `BACKUP=true`
 - `BACKUP_DIR=/data/backups`

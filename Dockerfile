@@ -18,7 +18,7 @@ FROM eclipse-temurin:25-jre
 # Install unzip for extraction and socat for remote console
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
   --mount=type=cache,target=/var/lib/apt,sharing=locked \
-  apt-get update && apt-get install -y unzip socat sudo jq dbus && rm -rf /var/lib/apt/lists/*
+  apt-get update && apt-get install -y unzip socat sudo jq dbus curl wget ca-certificates && rm -rf /var/lib/apt/lists/*
 
 # Create hytale user and group with UID/GID 1000
 # Remove existing user/group with these IDs if they exist
@@ -48,10 +48,10 @@ RUN rm -f /etc/machine-id && \
 WORKDIR /data
 
 # Default environment variables for downloader
-ENV DOWNLOAD_PATH="/data/game.zip"
+ENV DOWNLOAD_PATH=""
 ENV PATCHLINE="release"
 ENV SKIP_UPDATE_CHECK="false"
-ENV SKIP_DOWNLOAD="false"
+ENV UPDATE_ON_START="false"
 
 # Authentication / boot defaults
 ENV BOOT_COMMAND="auth login device"

@@ -59,7 +59,7 @@ On first boot, the server will print a device URL and code. Open the URL, authen
 
 ## What This Container Does
 
-- Downloads the latest server build (unless you opt to skip the download)
+- Downloads the latest server build (unless an existing server is present and `UPDATE_ON_START` is not set)
 - Extracts to /data/server
 - Applies config overrides from environment variables
 - Launches the server with optional CLI flags
@@ -71,8 +71,8 @@ All configuration lives in docker-compose.yml. For the full list of options and 
 
 | Option              | Default           | Description                                                |
 | ------------------- | ----------------- | ---------------------------------------------------------- |
-| DOWNLOAD_PATH       | /data/game.zip    | Source path when SKIP_DOWNLOAD=true (zip or extracted dir) |
-| SKIP_DOWNLOAD       | false             | Skip download and use existing files                       |
+| DOWNLOAD_PATH       | (none)            | Use a local zip or extracted directory as the source       |
+| UPDATE_ON_START     | false             | Force a re-download even if a server already exists        |
 | SERVER_DIR          | /data/server      | Extraction and runtime directory                           |
 | SERVER_BIND         | 0.0.0.0           | Bind address                                               |
 | SERVER_PORT         | 5520              | Server port                                                |

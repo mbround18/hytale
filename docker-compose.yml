@@ -11,10 +11,11 @@ services:
     tty: true
 
     environment:
-      # Download path for game files
-      - DOWNLOAD_PATH=/data/server
       # Server directory override (must contain 'Server/' and 'Assets.zip')
       - SERVER_DIR=/data/server
+
+      # Optional: Use a pre-downloaded archive or extracted folder
+      # - DOWNLOAD_PATH=/data/game.zip
 
       # Patchline: "release" or "pre-release"
       - PATCHLINE=release
@@ -22,8 +23,8 @@ services:
       # Skip automatic update checks (useful for automation)
       - SKIP_UPDATE_CHECK=false
 
-      # Skip downloading (set to "true" to skip download and use existing files)
-      - SKIP_DOWNLOAD=true
+      # Force re-download even if a server exists
+      - UPDATE_ON_START=false
 
       # Auto-auth configuration
       - AUTO_AUTH_DEVICE=true

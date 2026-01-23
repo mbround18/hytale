@@ -11,19 +11,14 @@ fi
 
 SOURCE_PATH=""
 
-# Check if we should skip downloading
-if [ "$SKIP_DOWNLOAD" = "true" ]; then
-    echo "SKIP_DOWNLOAD=true, using local files..."
-    if [ -z "$DOWNLOAD_PATH" ] || { [ ! -f "$DOWNLOAD_PATH" ] && [ ! -d "$DOWNLOAD_PATH" ]; }; then
-        echo "ERROR: When SKIP_DOWNLOAD=true, you must set DOWNLOAD_PATH to an existing file or directory."
-        exit 1
-    fi
-    echo "Using existing source: $DOWNLOAD_PATH"
-    SOURCE_PATH="$DOWNLOAD_PATH"
-else
+# Resolve server directory and handle zip vs directory
+SERVER_DIR="${SERVER_DIR:-/data/server}"
+SERVER_JAR="$SERVER_DIR/Server/HytaleServer.jar"
+
+download_server() {
     DLPATH="/data/game.zip"
     echo "Downloading to hardcoded path: $DLPATH"
-    
+
     # Build command arguments based on environment variables
     ARGS="-download-path $DLPATH"
 
@@ -52,10 +47,24 @@ else
     /usr/local/bin/hytale-downloader $ARGS
 
     SOURCE_PATH="$DLPATH"
-fi
+}
 
-# Resolve server directory and handle zip vs directory
-SERVER_DIR="${SERVER_DIR:-/data/server}"
+if [ "$UPDATE_ON_START" = "true" ]; then
+    download_server
+elif [ -f "$SERVER_JAR" ]; then
+    echo "Found existing server at $SERVER_DIR; skipping download."
+    SOURCE_PATH="$SERVER_DIR"
+elif [ -n "$DOWNLOAD_PATH" ]; then
+    if [ ! -f "$DOWNLOAD_PATH" ] && [ ! -d "$DOWNLOAD_PATH" ]; then
+        echo "WARNING: DOWNLOAD_PATH not found; downloading instead."
+        download_server
+    else
+        echo "Using existing source: $DOWNLOAD_PATH"
+        SOURCE_PATH="$DOWNLOAD_PATH"
+    fi
+else
+    download_server
+fi
 
 # Defaults to reduce parsing complexity
 : "${AUTH_STORE_TYPE:=Encrypted}"
@@ -83,7 +92,7 @@ elif [ -f "$SOURCE_PATH" ]; then
         else
             echo "ERROR: No valid extracted server found at $SERVER_DIR."
             echo "Set DOWNLOAD_PATH to the extracted directory (containing 'Server' and 'Assets.zip'),"
-            echo "or set SKIP_DOWNLOAD=false to re-download a valid zip."
+            echo "or set UPDATE_ON_START=true to re-download a valid zip."
             exit 1
         fi
     fi
