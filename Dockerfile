@@ -67,11 +67,12 @@ ENV JAVA_OPTS="-Xmx4G -Xms2G"
 ENV GC_OPTS=""
 ENV SERVER_DIR="/data/server"
 
-# Copy entrypoint script (last, as it changes most frequently)
-COPY --chmod=755 entrypoint.sh /entrypoint.sh
+# Copy scripts (last, as they change most frequently)
+COPY --chmod=755 scripts/entrypoint.sh /scripts/entrypoint.sh
+COPY --chmod=755 scripts/modpack.sh /scripts/modpack.sh
 
 # Switch to non-root user
 USER hytale
 
 # Use entrypoint script
-ENTRYPOINT ["/entrypoint.sh"]
+ENTRYPOINT ["/scripts/entrypoint.sh"]

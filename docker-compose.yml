@@ -14,6 +14,8 @@ services:
       # Server directory override (must contain 'Server/' and 'Assets.zip')
       - SERVER_DIR=/data/server
 
+      # - MODPACK_URL=https://example.com/modpack.zip
+
       # Optional: Use a pre-downloaded archive or extracted folder
       # - DOWNLOAD_PATH=/data/game.zip
 

@@ -140,6 +140,11 @@ if [ ! -f "$SERVER_DIR/Assets.zip" ]; then
     exit 1
 fi
 
+# Install modpack (optional, before server start)
+if [ -x "/scripts/modpack.sh" ]; then
+    /scripts/modpack.sh
+fi
+
 # Change to server directory
 cd "$SERVER_DIR/Server"
 

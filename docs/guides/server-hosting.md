@@ -15,16 +15,17 @@ On first boot, the server will emit a device login URL/code. Complete the login 
 - Extracted server: /data/server
 - Logs: /data/logs
 - Credentials: /data/.hytale-downloader-credentials.json
+- Modpack staging: /data/.staging
 
 ## Core Runtime Options
 
 These control the download/extract behavior.
 
-| Option          | Default      | Description                                                         |
-| --------------- | ------------ | ------------------------------------------------------------------- |
-| DOWNLOAD_PATH   | (none)       | Local zip file or extracted directory to use as the source.         |
-| UPDATE_ON_START | false        | Force a re-download even if an existing server is present.          |
-| SERVER_DIR      | /data/server | Where the server is extracted and launched from.                    |
+| Option          | Default      | Description                                                 |
+| --------------- | ------------ | ----------------------------------------------------------- |
+| DOWNLOAD_PATH   | (none)       | Local zip file or extracted directory to use as the source. |
+| UPDATE_ON_START | false        | Force a re-download even if an existing server is present.  |
+| SERVER_DIR      | /data/server | Where the server is extracted and launched from.            |
 
 ## Server Networking
 
@@ -105,6 +106,16 @@ Enable a TCP console for sending commands into the server:
 | REMOTE_CONSOLE_PORT | (none)  | TCP port to enable remote console. |
 
 This opens a TCP listener inside the container and forwards any text sent to it into the server console.
+
+## Modpack Installation
+
+If MODPACK_URL is set, the container downloads the modpack archive and extracts it to /data/server/Server/mods before the server starts. A metadata file is stored at /data/.staging/metadata.json to prevent re-downloading when the URL does not change (unless ALWAYS_DOWNLOAD_MODPACK is true).
+
+| Option                  | Default | Description                                                    |
+| ----------------------- | ------- | -------------------------------------------------------------- |
+| MODPACK_URL             | (none)  | Modpack archive URL.                                           |
+| MODPACK_FORMAT          | (none)  | Override format: zip, tar, or tar.gz (auto-detected from URL). |
+| ALWAYS_DOWNLOAD_MODPACK | false   | Force re-download even when the URL is unchanged.              |
 
 ## Authentication Flow
 
