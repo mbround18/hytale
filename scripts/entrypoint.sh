@@ -9,97 +9,14 @@ if [ ! -w "/data" ]; then
     sudo chmod -R 755 /data
 fi
 
-SOURCE_PATH=""
-
-# Resolve server directory and handle zip vs directory
 SERVER_DIR="${SERVER_DIR:-/data/server}"
-SERVER_JAR="$SERVER_DIR/Server/HytaleServer.jar"
 
-download_server() {
-    DLPATH="/data/game.zip"
-    echo "Downloading to hardcoded path: $DLPATH"
-
-    # Build command arguments based on environment variables
-    ARGS="-download-path $DLPATH"
-
-    # Add patchline if specified and not default
-    if [ -n "$PATCHLINE" ] && [ "$PATCHLINE" != "release" ]; then
-        ARGS="$ARGS -patchline $PATCHLINE"
-    fi
-
-    # Add skip-update-check flag if enabled
-    if [ "$SKIP_UPDATE_CHECK" = "true" ]; then
-        ARGS="$ARGS -skip-update-check"
-    fi
-
-    # Add print-version flag if specified
-    if [ "$PRINT_VERSION" = "true" ]; then
-        ARGS="$ARGS -print-version"
-    fi
-
-    # Add check-update flag if specified
-    if [ "$CHECK_UPDATE" = "true" ]; then
-        ARGS="$ARGS -check-update"
-    fi
-
-    # Execute the hytale-downloader with constructed arguments
-    echo "Starting Hytale Downloader with arguments: $ARGS"
-    /usr/local/bin/hytale-downloader $ARGS
-
-    SOURCE_PATH="$DLPATH"
-}
-
-if [ "$UPDATE_ON_START" = "true" ]; then
-    download_server
-elif [ -f "$SERVER_JAR" ]; then
-    echo "Found existing server at $SERVER_DIR; skipping download."
-    SOURCE_PATH="$SERVER_DIR"
-elif [ -n "$DOWNLOAD_PATH" ]; then
-    if [ ! -f "$DOWNLOAD_PATH" ] && [ ! -d "$DOWNLOAD_PATH" ]; then
-        echo "WARNING: DOWNLOAD_PATH not found; downloading instead."
-        download_server
-    else
-        echo "Using existing source: $DOWNLOAD_PATH"
-        SOURCE_PATH="$DOWNLOAD_PATH"
-    fi
-else
-    download_server
-fi
+# Prepare or update the server files via the installer
+/scripts/installer.sh
 
 # Defaults to reduce parsing complexity
 : "${AUTH_STORE_TYPE:=Encrypted}"
 : "${BOOT_COMMAND:="auth login device"}"
-
-if [ -d "$SOURCE_PATH" ]; then
-    echo "SOURCE_PATH is a directory; assuming already extracted."
-    SERVER_DIR="$SOURCE_PATH"
-elif [ -f "$SOURCE_PATH" ]; then
-    echo "Download complete: $SOURCE_PATH"
-    
-    # Check if already extracted to avoid re-extraction
-    if [ -d "$SERVER_DIR" ] && [ -f "$SERVER_DIR/Server/HytaleServer.jar" ] && [ -f "$SERVER_DIR/Assets.zip" ]; then
-        echo "Server already extracted at $SERVER_DIR; skipping extraction."
-    # Test if file is a valid zip
-    elif unzip -t "$SOURCE_PATH" >/dev/null 2>&1; then
-        mkdir -p "$SERVER_DIR"
-        echo "Extracting to $SERVER_DIR..."
-        unzip -q -o "$SOURCE_PATH" -d "$SERVER_DIR"
-        echo "Extraction complete!"
-    else
-        echo "WARNING: $SOURCE_PATH is not a valid zip archive."
-        if [ -d "$SERVER_DIR" ] && [ -f "$SERVER_DIR/Server/HytaleServer.jar" ] && [ -f "$SERVER_DIR/Assets.zip" ]; then
-            echo "Found existing extracted server at $SERVER_DIR; using it."
-        else
-            echo "ERROR: No valid extracted server found at $SERVER_DIR."
-            echo "Set DOWNLOAD_PATH to the extracted directory (containing 'Server' and 'Assets.zip'),"
-            echo "or set UPDATE_ON_START=true to re-download a valid zip."
-            exit 1
-        fi
-    fi
-else
-    echo "Source path not found: $SOURCE_PATH"
-    exit 1
-fi
 
 echo "Contents of server dir: $SERVER_DIR"
 ls -lh "$SERVER_DIR" || true

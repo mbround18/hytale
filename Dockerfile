@@ -18,7 +18,7 @@ FROM eclipse-temurin:25-jre
 # Install unzip for extraction and socat for remote console
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
   --mount=type=cache,target=/var/lib/apt,sharing=locked \
-  apt-get update && apt-get install -y unzip socat sudo jq dbus curl wget ca-certificates && rm -rf /var/lib/apt/lists/*
+  apt-get update && apt-get install -y unzip socat sudo jq dbus curl wget ca-certificates rsync && rm -rf /var/lib/apt/lists/*
 
 # Create hytale user and group with UID/GID 1000
 # Remove existing user/group with these IDs if they exist
@@ -70,6 +70,7 @@ ENV SERVER_DIR="/data/server"
 # Copy scripts (last, as they change most frequently)
 COPY --chmod=755 scripts/entrypoint.sh /scripts/entrypoint.sh
 COPY --chmod=755 scripts/modpack.sh /scripts/modpack.sh
+COPY --chmod=755 scripts/installer.sh /scripts/installer.sh
 
 # Switch to non-root user
 USER hytale

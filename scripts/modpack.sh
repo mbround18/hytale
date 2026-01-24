@@ -2,6 +2,9 @@
 
 set -e
 
+# Keep extracted files writable regardless of archive permissions
+umask 022
+
 if [ -z "$MODPACK_URL" ]; then
     exit 0
 fi
@@ -109,15 +112,23 @@ mkdir -p "$EXTRACT_DIR"
 echo "Extracting modpack to $EXTRACT_DIR"
 case "$format" in
     zip)
-        unzip -q -o "$ARCHIVE_PATH" -d "$EXTRACT_DIR"
+        if command -v bsdtar >/dev/null 2>&1; then
+            bsdtar -xf "$ARCHIVE_PATH" -C "$EXTRACT_DIR" --no-same-owner --no-same-permissions
+        else
+            unzip -q -o "$ARCHIVE_PATH" -d "$EXTRACT_DIR"
+        fi
         ;;
     tar)
-        tar -xf "$ARCHIVE_PATH" -C "$EXTRACT_DIR"
+        tar --no-same-owner --no-same-permissions -xf "$ARCHIVE_PATH" -C "$EXTRACT_DIR"
         ;;
     tar.gz)
-        tar -xzf "$ARCHIVE_PATH" -C "$EXTRACT_DIR"
+        tar --no-same-owner --no-same-permissions -xzf "$ARCHIVE_PATH" -C "$EXTRACT_DIR"
         ;;
 esac
+
+# Ensure extracted files have consistent ownership and permissions
+chmod -R u+rwX,go+rX "$EXTRACT_DIR"
+chown -R 1000:1000 "$EXTRACT_DIR" 2>/dev/null || true
 
 SRC_DIR="$EXTRACT_DIR"
 if [ -d "$EXTRACT_DIR/Mods" ]; then
@@ -128,7 +139,15 @@ fi
 
 echo "Syncing modpack contents from $SRC_DIR to $MODS_DIR"
 mkdir -p "$MODS_DIR"
-cp -a "$SRC_DIR/." "$MODS_DIR/"
+if command -v rsync >/dev/null 2>&1; then
+    rsync -a --no-perms --no-owner --no-group "$SRC_DIR/" "$MODS_DIR/"
+else
+    cp -R "$SRC_DIR/." "$MODS_DIR/"
+fi
+
+# Ensure synced files have consistent ownership and permissions
+chmod -R u+rwX,go+rX "$MODS_DIR"
+chown -R 1000:1000 "$MODS_DIR" 2>/dev/null || true
 
 printf "%s" "$MODPACK_URL" > "$MARKER_URL"
 printf "%s" "$sha256" > "$MARKER_SHA"

@@ -1,5 +1,5 @@
 services:
-  hytale-downloader:
+  hytale:
     build: .
     image: mbround18/hytale:latest
     container_name: hytale
@@ -19,6 +19,9 @@ services:
       # Optional: Use a pre-downloaded archive or extracted folder
       # - DOWNLOAD_PATH=/data/game.zip
 
+      - MODPACK_URL=https://drive.google.com/uc?export=download&id=1bubvhjoC1zfZHPzRi7ag4OIvdQSMcPMh
+      - MODPACK_FORMAT=zip
+
       # Patchline: "release" or "pre-release"
       - PATCHLINE=release
 
@@ -26,7 +29,7 @@ services:
       - SKIP_UPDATE_CHECK=false
 
       # Force re-download even if a server exists
-      - UPDATE_ON_START=false
+      - UPDATE_ON_START=true
 
       # Auto-auth configuration
       - AUTO_AUTH_DEVICE=true
