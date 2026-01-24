@@ -67,7 +67,6 @@ ENV SERVER_DIR="/data/server"
 COPY --chmod=755 scripts/entrypoint.sh /scripts/entrypoint.sh
 COPY --chmod=755 scripts/modpack.sh /scripts/modpack.sh
 COPY --chmod=755 scripts/installer.sh /scripts/installer.sh
-COPY --chmod=555 scripts/perm-fix.sh /scripts/perm-fix.sh
 
 # Healthcheck: waits for UDP listener on SERVER_PORT (default 5520)
 HEALTHCHECK --interval=30s --timeout=5s --retries=5 CMD ss -unl sport = :${SERVER_PORT:-5520} | grep -q :${SERVER_PORT:-5520}
