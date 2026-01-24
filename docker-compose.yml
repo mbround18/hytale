@@ -19,8 +19,8 @@ services:
       # Optional: Use a pre-downloaded archive or extracted folder
       # - DOWNLOAD_PATH=/data/game.zip
 
-      - MODPACK_URL=https://drive.google.com/uc?export=download&id=1bubvhjoC1zfZHPzRi7ag4OIvdQSMcPMh
-      - MODPACK_FORMAT=zip
+      # - MODPACK_URL=https://example.com/modpack.zip
+      # - MODPACK_FORMAT=zip
       - HOSTING_MODS=true
 
       # Patchline: "release" or "pre-release"
