@@ -17,7 +17,7 @@ Run the Hytale dedicated server with a fully automated download, extract, config
    ```yaml
    services:
      hytale:
-       image: mbround18/hytale:v0.0.6
+       image: mbround18/hytale:v0.0.7
        container_name: hytale
        # user directive can be overridden (default is hytale:1000 in image)
        user: "1000:1000"
