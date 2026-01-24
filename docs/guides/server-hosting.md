@@ -14,8 +14,8 @@ On first boot, the server will emit a device login URL/code. Complete the login 
 - Downloaded archive: /data/game.zip
 - Extracted server: /data/server
 - Logs: /data/logs
-- Credentials: /data/.hytale-downloader-credentials.json
-- Modpack staging: /data/.staging
+- Credentials: /data/server/.hytale-downloader-credentials.json
+- Staging: /data/.staging
 
 ## Core Runtime Options
 
@@ -107,15 +107,29 @@ Enable a TCP console for sending commands into the server:
 
 This opens a TCP listener inside the container and forwards any text sent to it into the server console.
 
-## Modpack Installation
+## Hosting Mods Automation
 
-If MODPACK_URL is set, the container downloads the modpack archive and extracts it to /data/server/Server/mods before the server starts. A metadata file is stored at /data/.staging/metadata.json to prevent re-downloading when the URL does not change (unless ALWAYS_DOWNLOAD_MODPACK is true).
+Enable automatic installation of recommended hosting/monitoring plugins from their latest GitHub releases. On restart, updates are applied if a newer release is available.
 
-| Option                  | Default | Description                                                    |
-| ----------------------- | ------- | -------------------------------------------------------------- |
-| MODPACK_URL             | (none)  | Modpack archive URL.                                           |
-| MODPACK_FORMAT          | (none)  | Override format: zip, tar, or tar.gz (auto-detected from URL). |
-| ALWAYS_DOWNLOAD_MODPACK | false   | Force re-download even when the URL is unchanged.              |
+| Option                     | Default | Description                                                                |
+| -------------------------- | ------- | -------------------------------------------------------------------------- |
+| HOSTING_MODS               | true    | When true, installs the recommended hosting mods automatically.            |
+| HOSTING_REPOS              | preset  | Comma/newline list of `owner/repo` GitHub repos to install.                |
+| HOSTING_INCLUDE_PRERELEASE | false   | When true, allows prerelease versions to be considered the latest.         |
+| GITHUB_TOKEN               | (none)  | Optional; increases GitHub API rate limit for private/self-hosted runners. |
+
+Default `HOSTING_REPOS`:
+
+- `nitrado/hytale-plugin-webserver`
+- `nitrado/hytale-plugin-query`
+- `nitrado/hytale-plugin-performance-saver`
+- `apexhosting/hytale-plugin-prometheus`
+
+Each repo’s latest release is queried; the first `.jar` asset is downloaded and placed into `/data/server/Server/mods`. Metadata is stored at `/data/.staging/metadata.json` under the `hosting` channel to avoid redundant downloads and to track the last installed tag.
+
+## Custom Mods List
+
+Set `MODS` to a comma or newline-separated list of URLs (supports `.zip`, `.tar`, `.tar.gz`, `.jar`). On restart, mods are downloaded/extracted and installed into `/data/server/Server/mods/<slug>` (jars go directly into the mods folder). State is tracked in `/data/.staging/metadata.json` under the `mods` channel.
 
 ## Recommended Mods
 
