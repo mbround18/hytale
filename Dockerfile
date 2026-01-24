@@ -48,6 +48,7 @@ ENV DOWNLOAD_PATH=""
 ENV PATCHLINE="release"
 ENV SKIP_UPDATE_CHECK="false"
 ENV UPDATE_ON_START="false"
+ENV DOWNLOADER_STORE_DIR="/data/server"
 
 # Authentication / boot defaults
 ENV BOOT_COMMAND="auth login device"
@@ -62,11 +63,10 @@ ENV DISABLE_SENTRY="false"
 ENV JAVA_OPTS="-Xmx4G -Xms2G"
 ENV GC_OPTS=""
 ENV SERVER_DIR="/data/server"
+ENV HOSTING_MODS="true"
 
 # Copy scripts (last, as they change most frequently)
-COPY --chmod=755 scripts/entrypoint.sh /scripts/entrypoint.sh
-COPY --chmod=755 scripts/modpack.sh /scripts/modpack.sh
-COPY --chmod=755 scripts/installer.sh /scripts/installer.sh
+COPY --chmod=755 scripts/* /scripts/
 
 # Healthcheck: waits for UDP listener on SERVER_PORT (default 5520)
 HEALTHCHECK --interval=30s --timeout=5s --retries=5 CMD ss -unl sport = :${SERVER_PORT:-5520} | grep -q :${SERVER_PORT:-5520}

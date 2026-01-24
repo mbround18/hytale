@@ -2,15 +2,22 @@
 
 set -e
 
-SERVER_DIR="${SERVER_DIR:-/data/server}"
-SERVER_JAR="$SERVER_DIR/Server/HytaleServer.jar"
-STAGING_ROOT="${STAGING_ROOT:-/data/.staging}"
+# Source constants
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+. "$SCRIPT_DIR/constants.sh"
+
 SOURCE_PATH=""
 
 # Download the server zip using hytale-downloader
 download_server() {
     DLPATH="/data/game.zip"
     echo "Downloading to hardcoded path: $DLPATH"
+
+    # Ensure credentials directory exists and change to it
+    # The downloader stores credentials relative to its working directory
+    mkdir -p "$DOWNLOADER_STORE_DIR"
+    ORIGINAL_DIR="$(pwd)"
+    cd "$DOWNLOADER_STORE_DIR"
 
     ARGS="-download-path $DLPATH"
 
@@ -36,6 +43,9 @@ download_server() {
 
     echo "Starting Hytale Downloader with arguments: $ARGS"
     /usr/local/bin/hytale-downloader $ARGS
+
+    # Return to original directory
+    cd "$ORIGINAL_DIR"
 
     SOURCE_PATH="$DLPATH"
 }
@@ -86,7 +96,7 @@ apply_staged_update() {
 
 main() {
     EXISTS="false"
-    if [ -f "$SERVER_JAR" ]; then
+    if [ -f "$SERVER_JAR_PATH" ]; then
         EXISTS="true"
     fi
 

@@ -2,7 +2,9 @@
 
 set -e
 
-SERVER_DIR="${SERVER_DIR:-/data/server}"
+# Source constants
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+. "$SCRIPT_DIR/constants.sh"
 
 # Prepare or update the server files via the installer
 /scripts/installer.sh
@@ -15,7 +17,7 @@ echo "Contents of server dir: $SERVER_DIR"
 ls -lh "$SERVER_DIR" || true
 
 # Apply config overrides from environment (post-extract, pre-launch)
-CONFIG_FILE="$SERVER_DIR/Server/config.json"
+CONFIG_FILE="$SERVER_CONFIG_FILE"
 if [ -f "$CONFIG_FILE" ]; then
     echo "Applying config overrides to $CONFIG_FILE"
     JQ_FILTER="."
@@ -41,22 +43,25 @@ else
 fi
 
 # Validate required server files
-if [ ! -f "$SERVER_DIR/Server/HytaleServer.jar" ]; then
-    echo "ERROR: Missing $SERVER_DIR/Server/HytaleServer.jar"
+if [ ! -f "$SERVER_JAR_PATH" ]; then
+    echo "ERROR: Missing $SERVER_JAR_PATH"
     exit 1
 fi
-if [ ! -f "$SERVER_DIR/Assets.zip" ]; then
-    echo "ERROR: Missing $SERVER_DIR/Assets.zip"
+if [ ! -f "$SERVER_ASSETS_PATH" ]; then
+    echo "ERROR: Missing $SERVER_ASSETS_PATH"
     exit 1
 fi
 
-# Install modpack (optional, before server start)
-if [ -x "/scripts/modpack.sh" ]; then
-    /scripts/modpack.sh
+# Install hosting mods (optional), then mods list (optional)
+if [ -x "/scripts/hosting_mods.sh" ]; then
+    /scripts/hosting_mods.sh
+fi
+if [ -x "/scripts/modlist.sh" ]; then
+    /scripts/modlist.sh
 fi
 
 # Change to server directory
-cd "$SERVER_DIR/Server"
+cd "$SERVER_JAR_DIR"
 
 # Merge optional GC_OPTS into JAVA_OPTS
 if [ -n "$GC_OPTS" ]; then
@@ -89,8 +94,8 @@ fi
 
 JAVA_CMD="java $JAVA_OPTS $AOT_ARG -jar HytaleServer.jar"
 
-# Add assets path
-JAVA_CMD="$JAVA_CMD --assets ../Assets.zip"
+# Add assets path (use constant for consistency)
+JAVA_CMD="$JAVA_CMD --assets \"$SERVER_ASSETS_PATH\""
 
 # Add bind address and port
 JAVA_CMD="$JAVA_CMD --bind ${SERVER_BIND}:${SERVER_PORT}"
@@ -167,7 +172,7 @@ echo ""
 
 start_server() {
     # Set up a FIFO and remote socket to multiplex inputs to the server
-    FIFO_PATH="$SERVER_DIR/console_in"
+    FIFO_PATH="$CONSOLE_FIFO"
     if [ ! -p "$FIFO_PATH" ]; then
         mkfifo "$FIFO_PATH"
     fi
@@ -175,7 +180,6 @@ start_server() {
     exec 3<> "$FIFO_PATH"
 
     # Prepare logs with daily rotation (symlink server.log -> server-YYYYMMDD.log)
-    LOG_DIR="/data/server/logs"
     mkdir -p "$LOG_DIR"
     LOG_FILE="$LOG_DIR/server-$(date +%Y%m%d).log"
     ln -sf "$LOG_FILE" "$LOG_DIR/server.log"
@@ -208,8 +212,7 @@ EOF
 }
 
 # Check if server authentication exists
-AUTH_FILE="/data/server/Server/universe/.auth"
-DOWNLOADER_CREDS="/data/.hytale-downloader-credentials.json"
+# AUTH_FILE and DOWNLOADER_CREDS are defined in constants.sh
 
 if [ ! -f "$AUTH_FILE" ]; then
     echo "=================================================================="
