@@ -52,12 +52,12 @@ if [ ! -f "$SERVER_ASSETS_PATH" ]; then
     exit 1
 fi
 
-# Install hosting mods (optional), then mods list (optional)
-if [ -x "/scripts/hosting_mods.sh" ]; then
-    /scripts/hosting_mods.sh
-fi
+# Install mods: modpack + custom mods list first, then hosting mods (optional)
 if [ -x "/scripts/modlist.sh" ]; then
     /scripts/modlist.sh
+fi
+if [ -x "/scripts/hosting_mods.sh" ]; then
+    /scripts/hosting_mods.sh
 fi
 
 # Change to server directory

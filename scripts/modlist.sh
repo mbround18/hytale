@@ -6,12 +6,29 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 . "$SCRIPT_DIR/constants.sh"
 
-# If no MODS provided, exit
+# Process MODPACK_URL first if set (legacy support), then MODS list
+urls=""
+
+# Add modpack if present
+if [ -n "$MODPACK_URL" ]; then
+    format="${MODPACK_FORMAT:-$(detect_archive_format "$MODPACK_URL")}"
+    if [ -z "$format" ]; then
+        echo "ERROR: Unable to determine modpack format from MODPACK_URL. Set MODPACK_FORMAT to zip, tar, or tar.gz."
+        exit 1
+    fi
+    echo "Installing modpack from $MODPACK_URL (format=$format)"
+    download_and_install "$MODPACK_URL" "$SERVER_MODS_DIR" modpack "$format"
+    echo "Modpack install complete."
+fi
+
+# Process custom mods list if present
 if [ -z "$MODS" ]; then
     exit 0
 fi
 
-"${MODS_NORMALIZED:=$(printf "%s" "$MODS" | tr '\n' ',')}"
+echo "Installing custom mods from MODS env..."
+
+MODS_NORMALIZED=$(printf "%s" "$MODS" | tr '\n' ',')
 # Split on commas; trim whitespace via POSIX character class
 IFS=','
 set -- $MODS_NORMALIZED
@@ -35,4 +52,4 @@ for raw in "$@"; do
     download_and_install "$url" "$SERVER_MODS_DIR" mods
 done
 
-# Done
+echo "Custom mods install complete."
