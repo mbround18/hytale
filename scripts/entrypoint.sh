@@ -2,14 +2,10 @@
 
 set -e
 
-# Fix permissions on /data if needed (requires sudo permissions from Dockerfile)
-if [ ! -w "/data" ]; then
-    echo "Fixing /data permissions..."
-    sudo chown -R hytale:hytale /data
-    sudo chmod -R 755 /data
-fi
-
 SERVER_DIR="${SERVER_DIR:-/data/server}"
+
+# Fix permissions before any other actions
+sudo /scripts/perm-fix.sh
 
 # Prepare or update the server files via the installer
 /scripts/installer.sh
@@ -61,6 +57,9 @@ fi
 if [ -x "/scripts/modpack.sh" ]; then
     /scripts/modpack.sh
 fi
+
+# Perm fix again before starting
+sudo /scripts/perm-fix.sh
 
 # Change to server directory
 cd "$SERVER_DIR/Server"
@@ -182,7 +181,7 @@ start_server() {
     exec 3<> "$FIFO_PATH"
 
     # Prepare logs with daily rotation (symlink server.log -> server-YYYYMMDD.log)
-    LOG_DIR="/data/logs"
+    LOG_DIR="/data/server/logs"
     mkdir -p "$LOG_DIR"
     LOG_FILE="$LOG_DIR/server-$(date +%Y%m%d).log"
     ln -sf "$LOG_FILE" "$LOG_DIR/server.log"

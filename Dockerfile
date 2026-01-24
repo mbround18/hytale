@@ -18,7 +18,7 @@ FROM eclipse-temurin:25-jre
 # Install unzip for extraction and socat for remote console
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
   --mount=type=cache,target=/var/lib/apt,sharing=locked \
-  apt-get update && apt-get install -y unzip socat sudo jq dbus curl wget ca-certificates rsync && rm -rf /var/lib/apt/lists/*
+  apt-get update && apt-get install -y unzip socat sudo jq dbus curl wget ca-certificates rsync iproute2 && rm -rf /var/lib/apt/lists/*
 
 # Create hytale user and group with UID/GID 1000
 # Remove existing user/group with these IDs if they exist
@@ -27,8 +27,8 @@ RUN (getent group 1000 && groupdel $(getent group 1000 | cut -d: -f1) || true) &
   groupadd -g 1000 hytale && \
   useradd -u 1000 -g hytale -m -s /bin/bash hytale
 
-# Configure sudoers to allow hytale user to chmod /data recursively without password
-RUN echo "hytale ALL=(ALL) NOPASSWD: /bin/chmod -R * /data, /bin/chown -R hytale\\:hytale /data" > /etc/sudoers.d/hytale && \
+# Configure sudoers: allow only specific maintenance commands as hytale (no password)
+RUN echo "hytale ALL=(ALL) NOPASSWD: /scripts/perm-fix.sh" > /etc/sudoers.d/hytale && \
   chmod 0440 /etc/sudoers.d/hytale
 
 # Copy the binary from downloader stage
@@ -71,6 +71,10 @@ ENV SERVER_DIR="/data/server"
 COPY --chmod=755 scripts/entrypoint.sh /scripts/entrypoint.sh
 COPY --chmod=755 scripts/modpack.sh /scripts/modpack.sh
 COPY --chmod=755 scripts/installer.sh /scripts/installer.sh
+COPY --chmod=555 scripts/perm-fix.sh /scripts/perm-fix.sh
+
+# Healthcheck: waits for UDP listener on SERVER_PORT (default 5520)
+HEALTHCHECK --interval=30s --timeout=5s --retries=5 CMD ss -unl sport = :${SERVER_PORT:-5520} | grep -q :${SERVER_PORT:-5520}
 
 # Switch to non-root user
 USER hytale

@@ -82,6 +82,7 @@ if [ ! -f "$ARCHIVE_PATH" ]; then
     exit 1
 fi
 
+echo "Computing modpack checksum (this may take a minute)..."
 sha256=$(sha256sum "$ARCHIVE_PATH" | awk '{print $1}')
 
 MARKER_URL="$MODS_DIR/.modpack.url"
@@ -106,7 +107,10 @@ jq -n \
     '{url:$url, sha256:$sha256, updatedAt:(now|strftime("%Y-%m-%dT%H:%M:%SZ"))}' > "$METADATA_FILE"
 
 EXTRACT_DIR="$STAGING_DIR/modpack_extract"
-rm -rf "$EXTRACT_DIR"
+if [ -d "$EXTRACT_DIR" ]; then
+    chmod -R u+rwX "$EXTRACT_DIR" 2>/dev/null || true
+    rm -rf "$EXTRACT_DIR"
+fi
 mkdir -p "$EXTRACT_DIR"
 
 echo "Extracting modpack to $EXTRACT_DIR"

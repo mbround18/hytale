@@ -17,7 +17,7 @@ Run the Hytale dedicated server with a fully automated download, extract, config
    ```yaml
    services:
      hytale:
-       image: mbround18/hytale:v0.0.5
+       image: mbround18/hytale:v0.0.6
        container_name: hytale
        # user directive can be overridden (default is hytale:1000 in image)
        user: "1000:1000"
@@ -48,7 +48,9 @@ Run the Hytale dedicated server with a fully automated download, extract, config
 
        volumes:
          # Persistent storage for credentials and downloads
-         - ./data:/data
+         - ./data/server:/data/server
+         # Optional: To see internals
+         # - ./data/.staging:/data/.staging
 
        # Automatically restart unless stopped manually
        restart: unless-stopped

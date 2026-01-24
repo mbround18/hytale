@@ -29,7 +29,7 @@ services:
       - SKIP_UPDATE_CHECK=false
 
       # Force re-download even if a server exists
-      - UPDATE_ON_START=true
+      - UPDATE_ON_START=false
 
       # Auto-auth configuration
       - AUTO_AUTH_DEVICE=true

@@ -4,7 +4,7 @@ set -e
 
 SERVER_DIR="${SERVER_DIR:-/data/server}"
 SERVER_JAR="$SERVER_DIR/Server/HytaleServer.jar"
-STAGING_ROOT="$SERVER_DIR/.staging"
+STAGING_ROOT="${STAGING_ROOT:-/data/.staging}"
 SOURCE_PATH=""
 
 # Download the server zip using hytale-downloader
