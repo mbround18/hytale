@@ -117,6 +117,17 @@ If MODPACK_URL is set, the container downloads the modpack archive and extracts 
 | MODPACK_FORMAT          | (none)  | Override format: zip, tar, or tar.gz (auto-detected from URL). |
 | ALWAYS_DOWNLOAD_MODPACK | false   | Force re-download even when the URL is unchanged.              |
 
+## Recommended Mods
+
+The following mods are commonly used for hosting and monitoring and are listed as recommended plugins in the official Hytale Server Manual. Download the releases from their repositories and place them under `/data/server/Server/mods` (or mount them into the container).
+
+- Web server API: [nitrado/hytale-plugin-webserver](https://github.com/nitrado/hytale-plugin-webserver)
+- Server query protocol: [nitrado/hytale-plugin-query](https://github.com/nitrado/hytale-plugin-query)
+- Performance saver: [nitrado/hytale-plugin-performance-saver](https://github.com/nitrado/hytale-plugin-performance-saver)
+- Prometheus metrics exporter: [apexhosting/hytale-plugin-prometheus](https://github.com/apexhosting/hytale-plugin-prometheus)
+
+Source: [Hytale Server Manual – Recommended Plugins](https://support.hytale.com/hc/en-us/articles/45326769420827-Hytale-Server-Manual#running-a-hytale-server)
+
 ## Authentication Flow
 
 - Default boot command triggers `/auth login device`.
