@@ -127,9 +127,23 @@ Default `HOSTING_REPOS`:
 
 Each repo’s latest release is queried; the first `.jar` asset is downloaded and placed into `/data/server/Server/mods`. Metadata is stored at `/data/.staging/metadata.json` under the `hosting` channel to avoid redundant downloads and to track the last installed tag.
 
+## Modpack Installation (Legacy)
+
+For backwards compatibility, `MODPACK_URL` and `MODPACK_FORMAT` are still supported. Set `MODPACK_URL` to a single archive file, and optionally specify `MODPACK_FORMAT` (zip, tar, tar.gz) if auto-detection fails.
+
+| Option                  | Default | Description                                                    |
+| ----------------------- | ------- | -------------------------------------------------------------- |
+| MODPACK_URL             | (none)  | Modpack archive URL.                                           |
+| MODPACK_FORMAT          | (none)  | Override format: zip, tar, or tar.gz (auto-detected from URL). |
+| ALWAYS_DOWNLOAD_MODPACK | false   | Force re-download even when the URL is unchanged.              |
+
+This runs **before** custom mods list and hosting mods automation, so the modpack is installed first, then hosting mods, then any custom mods from `MODS`.
+
 ## Custom Mods List
 
 Set `MODS` to a comma or newline-separated list of URLs (supports `.zip`, `.tar`, `.tar.gz`, `.jar`). On restart, mods are downloaded/extracted and installed into `/data/server/Server/mods/<slug>` (jars go directly into the mods folder). State is tracked in `/data/.staging/metadata.json` under the `mods` channel.
+
+This runs **after** the modpack (if present) and **after** hosting mods automation.
 
 ## Recommended Mods
 
@@ -167,7 +181,29 @@ Source: [Hytale Server Manual – Recommended Plugins](https://support.hytale.co
 - `SERVER_NAME=My Server`
 - `MOTD=Welcome to Hytale`
 
-### 5) Configure backups
+### 5) Install a modpack
+
+- `MODPACK_URL=https://example.com/modpack.zip`
+- `MODPACK_FORMAT=zip` (optional; auto-detected from URL)
+
+### 6) Install custom mods via URL list
+
+- `MODS="https://example.com/mod-a.jar,https://example.com/mod-b.zip"`
+- Or multi-line:
+
+```bash
+MODS="https://example.com/mod-a.jar
+https://example.com/mod-b.zip
+https://example.com/mod-c.tar.gz"
+```
+
+### 7) Enable/disable hosting mods automation
+
+- `HOSTING_MODS=true` (default) — auto-installs recommended plugins from GitHub
+- `HOSTING_MODS=false` — disable to manage hosting mods manually
+- Custom repos: `HOSTING_REPOS="owner/repo1,owner/repo2"`
+
+### 8) Configure backups
 
 - `BACKUP=true`
 - `BACKUP_DIR=/data/backups`

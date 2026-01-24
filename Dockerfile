@@ -66,7 +66,11 @@ ENV SERVER_DIR="/data/server"
 ENV HOSTING_MODS="true"
 
 # Copy scripts (last, as they change most frequently)
-COPY --chmod=755 scripts/* /scripts/
+COPY --chmod=755 scripts/entrypoint.sh /scripts/
+COPY --chmod=755 scripts/modlist.sh /scripts/
+COPY --chmod=755 scripts/hosting_mods.sh /scripts/
+COPY --chmod=755 scripts/installer.sh /scripts/
+COPY --chmod=755 scripts/constants.sh /scripts/
 
 # Healthcheck: waits for UDP listener on SERVER_PORT (default 5520)
 HEALTHCHECK --interval=30s --timeout=5s --retries=5 CMD ss -unl sport = :${SERVER_PORT:-5520} | grep -q :${SERVER_PORT:-5520}
