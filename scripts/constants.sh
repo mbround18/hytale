@@ -52,7 +52,7 @@ UPDATE_ON_START="${UPDATE_ON_START:-false}"
 
 # Modpack staging directory
 MODPACK_STAGING_DIR="$STAGING_ROOT"
-MODPACK_METADATA_FILE="$MODPACK_STAGING_DIR/metadata.json"
+MODPACK_METADATA_FILE="$SERVER_DIR/metadata.json"
 MODPACK_MARKER_URL="$SERVER_MODS_DIR/.modpack.url"
 MODPACK_MARKER_SHA="$SERVER_MODS_DIR/.modpack.sha256"
 
@@ -216,12 +216,24 @@ read_metadata_entry() {
 
 # Write metadata entry {url, sha256, updatedAt}
 write_metadata_entry() {
-    channel="$1"; key="$2"; url="$3"; sha="$4"; tag="${5:-}"
+    channel="$1"; key="$2"; url="$3"; sha="$4"; tag="${5:-}"; files="${6:-}"
     ensure_metadata
     tmp="$MODPACK_METADATA_FILE.tmp"
-    if [ -n "$tag" ]; then
+    
+    # Build the entry object based on what parameters are provided
+    entry='{url:$url, sha256:$sha, updatedAt:(now|strftime("%Y-%m-%dT%H:%M:%SZ"))}'
+    
+    if [ -n "$tag" ] && [ -n "$files" ]; then
+        jq --arg channel "$channel" --arg key "$key" --arg url "$url" --arg sha "$sha" --arg tag "$tag" --argjson files "$files" \
+           '(.[$channel] //= {}) as $c | .[$channel][$key] = {url:$url, sha256:$sha, tag:$tag, files:$files, updatedAt:(now|strftime("%Y-%m-%dT%H:%M:%SZ"))}' \
+           "$MODPACK_METADATA_FILE" > "$tmp" && mv "$tmp" "$MODPACK_METADATA_FILE"
+    elif [ -n "$tag" ]; then
         jq --arg channel "$channel" --arg key "$key" --arg url "$url" --arg sha "$sha" --arg tag "$tag" \
            '(.[$channel] //= {}) as $c | .[$channel][$key] = {url:$url, sha256:$sha, tag:$tag, updatedAt:(now|strftime("%Y-%m-%dT%H:%M:%SZ"))}' \
+           "$MODPACK_METADATA_FILE" > "$tmp" && mv "$tmp" "$MODPACK_METADATA_FILE"
+    elif [ -n "$files" ]; then
+        jq --arg channel "$channel" --arg key "$key" --arg url "$url" --arg sha "$sha" --argjson files "$files" \
+           '(.[$channel] //= {}) as $c | .[$channel][$key] = {url:$url, sha256:$sha, files:$files, updatedAt:(now|strftime("%Y-%m-%dT%H:%M:%SZ"))}' \
            "$MODPACK_METADATA_FILE" > "$tmp" && mv "$tmp" "$MODPACK_METADATA_FILE"
     else
         jq --arg channel "$channel" --arg key "$key" --arg url "$url" --arg sha "$sha" \
@@ -366,7 +378,8 @@ download_and_install() {
         remove_old_mod_jars "$base_mod" "$final_file"
         cp -f "$archive_path" "$final_file"
         set_permissions "$final_file"
-        write_metadata_entry "$channel" "$base_name" "$url" "$sha"
+        files_json=$(printf '["%s"]' "$final_file" | jq -c '.')
+        write_metadata_entry "$channel" "$base_name" "$url" "$sha" "" "$files_json"
         echo "Installed jar $base_name to $dest_dir"
         return 0
     fi
@@ -391,7 +404,23 @@ download_and_install() {
     # If installing multiple mods, use per-slug subfolder under dest
     final_dest="$dest_dir/$slug"
     echo "Syncing from $src_dir to $final_dest"
+    
+    # Capture files before sync
+    before_files=$(mktemp)
+    find "$final_dest" -type f 2>/dev/null | sort > "$before_files" 2>/dev/null || touch "$before_files"
+    
     sync_to_dest "$src_dir" "$final_dest"
+
+    # Capture files after sync and compute diff
+    after_files=$(mktemp)
+    find "$final_dest" -type f 2>/dev/null | sort > "$after_files"
+    
+    # Get new files added
+    new_files=$(comm -13 "$before_files" "$after_files")
+    rm -f "$before_files" "$after_files"
+    
+    # Convert to JSON array
+    files_json=$(echo "$new_files" | jq -R -s -c 'split("\n") | map(select(length > 0))')
 
     # Cleanup older jar versions that conflict with newly installed jars in final_dest
     if [ -d "$final_dest" ]; then
@@ -402,6 +431,6 @@ download_and_install() {
         done
     fi
 
-    write_metadata_entry "$channel" "$slug" "$url" "$sha"
-    echo "Install complete for $url"
+    write_metadata_entry "$channel" "$slug" "$url" "$sha" "" "$files_json"
+    echo "Install complete for $url. Tracked $(echo "$files_json" | jq 'length') files."
 }
