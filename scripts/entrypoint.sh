@@ -4,9 +4,6 @@ set -e
 
 SERVER_DIR="${SERVER_DIR:-/data/server}"
 
-# Fix permissions before any other actions
-sudo /scripts/perm-fix.sh
-
 # Prepare or update the server files via the installer
 /scripts/installer.sh
 
@@ -57,9 +54,6 @@ fi
 if [ -x "/scripts/modpack.sh" ]; then
     /scripts/modpack.sh
 fi
-
-# Perm fix again before starting
-sudo /scripts/perm-fix.sh
 
 # Change to server directory
 cd "$SERVER_DIR/Server"

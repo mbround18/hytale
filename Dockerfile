@@ -18,7 +18,7 @@ FROM eclipse-temurin:25-jre
 # Install unzip for extraction and socat for remote console
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
   --mount=type=cache,target=/var/lib/apt,sharing=locked \
-  apt-get update && apt-get install -y unzip socat sudo jq dbus curl wget ca-certificates rsync iproute2 && rm -rf /var/lib/apt/lists/*
+  apt-get update && apt-get install -y unzip socat jq dbus curl wget ca-certificates rsync iproute2 && rm -rf /var/lib/apt/lists/*
 
 # Create hytale user and group with UID/GID 1000
 # Remove existing user/group with these IDs if they exist
@@ -26,10 +26,6 @@ RUN (getent group 1000 && groupdel $(getent group 1000 | cut -d: -f1) || true) &
   (getent passwd 1000 && userdel -r $(getent passwd 1000 | cut -d: -f1) || true) && \
   groupadd -g 1000 hytale && \
   useradd -u 1000 -g hytale -m -s /bin/bash hytale
-
-# Configure sudoers: allow only specific maintenance commands as hytale (no password)
-RUN echo "hytale ALL=(ALL) NOPASSWD: /scripts/perm-fix.sh" > /etc/sudoers.d/hytale && \
-  chmod 0440 /etc/sudoers.d/hytale
 
 # Copy the binary from downloader stage
 COPY --from=downloader /tmp/hytale-downloader-linux-amd64 /usr/local/bin/hytale-downloader
