@@ -22,6 +22,10 @@ services:
       # - MODPACK_URL=https://example.com/modpack.zip
       # - MODPACK_FORMAT=zip
       - HOSTING_MODS=true
+      # - |
+      #   MODS=https://example.com/mod1.zip,
+      #   https://example.com/mod2.zip,
+      #   https://example.com/mod3.zip
 
       # Patchline: "release" or "pre-release"
       - PATCHLINE=release
