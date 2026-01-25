@@ -214,16 +214,19 @@ read_metadata_entry() {
     jq -r --arg channel "$channel" --arg key "$key" '.[$channel][$key] // empty' "$MODPACK_METADATA_FILE" 2>/dev/null || true
 }
 
-# Write metadata entry {url, sha256, updatedAt}
+# Write metadata entry {url, sha256, updatedAt} with optional type and files
+# Optional type: "pack" or "extracted" (default inferred)
 write_metadata_entry() {
-    channel="$1"; key="$2"; url="$3"; sha="$4"; tag="${5:-}"; files="${6:-}"
+    channel="$1"; key="$2"; url="$3"; sha="$4"; tag="${5:-}"; files="${6:-}"; type="${7:-}"
     ensure_metadata
     tmp="$MODPACK_METADATA_FILE.tmp"
     
     # Build the entry object based on what parameters are provided
-    entry='{url:$url, sha256:$sha, updatedAt:(now|strftime("%Y-%m-%dT%H:%M:%SZ"))}'
-    
-    if [ -n "$tag" ] && [ -n "$files" ]; then
+    if [ -n "$tag" ] && [ -n "$files" ] && [ -n "$type" ]; then
+        jq --arg channel "$channel" --arg key "$key" --arg url "$url" --arg sha "$sha" --arg tag "$tag" --argjson files "$files" --arg type "$type" \
+           '(.[$channel] //= {}) as $c | .[$channel][$key] = {url:$url, sha256:$sha, tag:$tag, files:$files, type:$type, updatedAt:(now|strftime("%Y-%m-%dT%H:%M:%SZ"))}' \
+           "$MODPACK_METADATA_FILE" > "$tmp" && mv "$tmp" "$MODPACK_METADATA_FILE"
+    elif [ -n "$tag" ] && [ -n "$files" ]; then
         jq --arg channel "$channel" --arg key "$key" --arg url "$url" --arg sha "$sha" --arg tag "$tag" --argjson files "$files" \
            '(.[$channel] //= {}) as $c | .[$channel][$key] = {url:$url, sha256:$sha, tag:$tag, files:$files, updatedAt:(now|strftime("%Y-%m-%dT%H:%M:%SZ"))}' \
            "$MODPACK_METADATA_FILE" > "$tmp" && mv "$tmp" "$MODPACK_METADATA_FILE"
@@ -231,9 +234,17 @@ write_metadata_entry() {
         jq --arg channel "$channel" --arg key "$key" --arg url "$url" --arg sha "$sha" --arg tag "$tag" \
            '(.[$channel] //= {}) as $c | .[$channel][$key] = {url:$url, sha256:$sha, tag:$tag, updatedAt:(now|strftime("%Y-%m-%dT%H:%M:%SZ"))}' \
            "$MODPACK_METADATA_FILE" > "$tmp" && mv "$tmp" "$MODPACK_METADATA_FILE"
+    elif [ -n "$files" ] && [ -n "$type" ]; then
+        jq --arg channel "$channel" --arg key "$key" --arg url "$url" --arg sha "$sha" --argjson files "$files" --arg type "$type" \
+           '(.[$channel] //= {}) as $c | .[$channel][$key] = {url:$url, sha256:$sha, files:$files, type:$type, updatedAt:(now|strftime("%Y-%m-%dT%H:%M:%SZ"))}' \
+           "$MODPACK_METADATA_FILE" > "$tmp" && mv "$tmp" "$MODPACK_METADATA_FILE"
     elif [ -n "$files" ]; then
         jq --arg channel "$channel" --arg key "$key" --arg url "$url" --arg sha "$sha" --argjson files "$files" \
            '(.[$channel] //= {}) as $c | .[$channel][$key] = {url:$url, sha256:$sha, files:$files, updatedAt:(now|strftime("%Y-%m-%dT%H:%M:%SZ"))}' \
+           "$MODPACK_METADATA_FILE" > "$tmp" && mv "$tmp" "$MODPACK_METADATA_FILE"
+    elif [ -n "$type" ]; then
+        jq --arg channel "$channel" --arg key "$key" --arg url "$url" --arg sha "$sha" --arg type "$type" \
+           '(.[$channel] //= {}) as $c | .[$channel][$key] = {url:$url, sha256:$sha, type:$type, updatedAt:(now|strftime("%Y-%m-%dT%H:%M:%SZ"))}' \
            "$MODPACK_METADATA_FILE" > "$tmp" && mv "$tmp" "$MODPACK_METADATA_FILE"
     else
         jq --arg channel "$channel" --arg key "$key" --arg url "$url" --arg sha "$sha" \
@@ -384,6 +395,28 @@ download_and_install() {
         return 0
     fi
 
+    # Check if this is a pack (zip with manifest.json) - if so, install as pack
+    if [ "$archive_format" = "zip" ] && is_manifest_pack "$archive_path"; then
+        echo "Detected manifest.json in zip - treating as pack (will be loaded by server without extraction)"
+        fname="$(filename_from_url "$url")"
+        [ -z "$fname" ] && fname="${slug}.zip"
+        final_pack="$dest_dir/$fname"
+        
+        mkdir -p "$dest_dir"
+        cp -f "$archive_path" "$final_pack"
+        set_permissions "$final_pack"
+        
+        # Track as pack in metadata with type="pack"
+        files_json=$(printf '["%s"]' "$final_pack" | jq -c '.')
+        write_metadata_entry "$channel" "$slug" "$url" "$sha" "" "$files_json" "pack"
+        
+        echo "Installed pack $fname to $dest_dir (server will load zip as pack)"
+        
+        # Cleanup staging
+        rm -f "$archive_path"
+        return 0
+    fi
+
     # Extract (clean previous)
     if [ -d "$extract_dir" ]; then
         chmod -R u+rwX "$extract_dir" 2>/dev/null || true
@@ -433,4 +466,79 @@ download_and_install() {
 
     write_metadata_entry "$channel" "$slug" "$url" "$sha" "" "$files_json"
     echo "Install complete for $url. Tracked $(echo "$files_json" | jq 'length') files."
+}
+
+# Check if a zip archive contains manifest.json (indicating it's a pack)
+# Returns 0 (true) if manifest.json exists at root or under Mods/mods subdirectory
+is_manifest_pack() {
+    archive_path="$1"
+    
+    # Create temporary extraction directory
+    temp_check=$(mktemp -d)
+    trap "rm -rf '$temp_check'" EXIT
+    
+    # Extract only manifest.json if it exists
+    if command -v bsdtar >/dev/null 2>&1; then
+        bsdtar -xf "$archive_path" -C "$temp_check" "manifest.json" 2>/dev/null && [ -f "$temp_check/manifest.json" ] && return 0
+        bsdtar -xf "$archive_path" -C "$temp_check" "Mods/manifest.json" 2>/dev/null && [ -f "$temp_check/Mods/manifest.json" ] && return 0
+        bsdtar -xf "$archive_path" -C "$temp_check" "mods/manifest.json" 2>/dev/null && [ -f "$temp_check/mods/manifest.json" ] && return 0
+    else
+        unzip -t "$archive_path" "manifest.json" >/dev/null 2>&1 && return 0
+        unzip -t "$archive_path" "Mods/manifest.json" >/dev/null 2>&1 && return 0
+        unzip -t "$archive_path" "mods/manifest.json" >/dev/null 2>&1 && return 0
+    fi
+    
+    return 1
+}
+
+# Install a pack (zip with manifest.json) directly to mods folder without extraction
+# The server loads it as a pack from the zip file
+install_pack() {
+    url="$1"; dest_dir="$2"; channel="${3:-mods}"
+    
+    ensure_dir "$MODPACK_STAGING_DIR"
+    
+    slug="$(slug_from_url "$url")"
+    fname="$(filename_from_url "$url")"
+    [ -z "$fname" ] && fname="${slug}.zip"
+    
+    archive_path="$MODPACK_STAGING_DIR/$fname"
+    final_pack="$dest_dir/$fname"
+    
+    prev_entry=$(read_metadata_entry "$channel" "$slug")
+    prev_url=$(printf "%s" "$prev_entry" | jq -r '.url // empty')
+    
+    need_download="true"
+    if [ "$prev_url" = "$url" ] && [ -f "$final_pack" ]; then
+        need_download="false"    
+    fi
+    
+    if [ "$need_download" = "true" ]; then
+        echo "Downloading pack $url to $archive_path"
+        download_file "$url" "$archive_path"
+    else
+        echo "Pack for $url already present; skipping download"
+    fi
+    
+    if [ ! -f "$archive_path" ]; then
+        echo "ERROR: Pack not found at $archive_path" >&2
+        return 1
+    fi
+    
+    echo "Computing checksum for $archive_path"
+    sha=$(sha256sum "$archive_path" | awk '{print $1}')
+    
+    # Move zip to final location in mods folder
+    mkdir -p "$dest_dir"
+    cp -f "$archive_path" "$final_pack"
+    set_permissions "$final_pack"
+    
+    # Track as pack in metadata with type="pack"
+    files_json=$(printf '["%s"]' "$final_pack" | jq -c '.')
+    write_metadata_entry "$channel" "$slug" "$url" "$sha" "" "$files_json" "pack"
+    
+    echo "Installed pack $fname to $dest_dir (will be loaded as zip pack by server)"
+    
+    # Cleanup staging
+    rm -f "$archive_path"
 }
