@@ -8,7 +8,7 @@ on:
 
 jobs:
   release:
-    uses: mbround18/gh-reusable/.github/workflows/docker-release.yaml@main
+    uses: mbround18/gh-reusable/.github/workflows/docker-release.yaml@33b776121b6f2035a57ec618b9e34b826c9f20c1 # main
     with:
       image: mbround18/hytale
       context: .
